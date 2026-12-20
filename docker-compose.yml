@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: routex-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-routex}
+      POSTGRES_USER: ${POSTGRES_USER:-routex}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-routex_secret}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - routex_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-routex} -d ${POSTGRES_DB:-routex}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: routex-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  routex-api:
+    build: .
+    container_name: routex-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-routex}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-routex}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-routex_secret}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SERVER_PORT: 8081
+    ports:
+      - "${SERVER_PORT:-8081}:8081"
+
+volumes:
+  routex_pg_data:

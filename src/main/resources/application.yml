@@ -1,0 +1,59 @@
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: routex
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:routex}
+    username: ${POSTGRES_USER:routex}
+    password: ${POSTGRES_PASSWORD:routex_secret}
+    hikari:
+      maximum-pool-size: 30
+      minimum-idle: 10
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+
+routex:
+  rate-limit:
+    capacity: ${ROUTEX_RATE_LIMIT_CAPACITY:200}
+    refill-per-second: ${ROUTEX_RATE_LIMIT_REFILL_PER_SECOND:100}
+    enabled: true
+  circuit-breaker:
+    failure-threshold: 5
+    open-duration-seconds: 15
+    half-open-success-threshold: 2
+  retry:
+    max-attempts: 2
+    initial-backoff-ms: 50
+    multiplier: 2.0
+    max-backoff-ms: 500
+  health-check:
+    fixed-delay-ms: 10000
+  scoring:
+    success-rate-weight: 0.50
+    latency-weight: 0.30
+    configured-weight: 0.20
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized

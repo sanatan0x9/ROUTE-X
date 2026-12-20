@@ -1,0 +1,6 @@
+spring:
+  flyway:
+    enabled: false
+routex:
+  rate-limit:
+    enabled: false
